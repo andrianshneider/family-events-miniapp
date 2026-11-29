@@ -38,6 +38,7 @@ export function EventLocationFields({
   const [search, setSearch] = useState("");
   const id = useId(),
     list = id + "-options";
+  const manualAddressForPoint = useRef(false);
   const trigger = useRef<HTMLButtonElement | null>(null),
     flight = useRef<AbortController | null>(null),
     version = useRef(0);
@@ -103,6 +104,7 @@ export function EventLocationFields({
       !window.confirm(t.replace)
     )
       return;
+    manualAddressForPoint.current = false;
     clearSearch();
     setFocused(false);
     setStale(false);
@@ -113,6 +115,7 @@ export function EventLocationFields({
     });
   }
   function usePoint(point: LocationPoint, address: string) {
+    manualAddressForPoint.current = !address.trim();
     onChange({
       venueName: fields.venueName,
       address,
@@ -123,7 +126,10 @@ export function EventLocationFields({
   }
   function closeMap() {
     setMapOpen(false);
-    requestAnimationFrame(() => trigger.current?.focus());
+    requestAnimationFrame(() => {
+      if (trigger.current?.isConnected) trigger.current.focus();
+      else document.getElementById("address")?.focus();
+    });
   }
   const expanded = focused && options.length > 0 && !disabled;
   return (
@@ -247,15 +253,21 @@ export function EventLocationFields({
             disabled={disabled}
             aria-invalid={!!errors.address?.length}
             aria-describedby="address-hint address-error"
+            onBlur={() => {
+              manualAddressForPoint.current = false;
+            }}
             onChange={(e) => {
-              const hadPoint = !!fieldPoint(fields);
+              const point = fieldPoint(fields);
+              if (point && !fields.address.trim())
+                manualAddressForPoint.current = true;
+              const keepPoint = manualAddressForPoint.current && point;
               clearSearch();
               onChange({
                 venueName: fields.venueName,
                 address: e.target.value,
-                ...coordinateFields(null),
+                ...coordinateFields(keepPoint || null),
               });
-              if (hadPoint) setStale(true);
+              if (point && !keepPoint) setStale(true);
             }}
           />
           {fields.address.trim() && (

@@ -39,11 +39,17 @@ export async function processUpdates() {
     max: 1,
     ssl: databaseTls(),
   });
+  const activeBotId = setting("TELEGRAM_BOT_TOKEN").split(":")[0];
   let processed = 0;
   try {
     const jobs =
       await sql`SELECT bot_id,update_id,payload_ciphertext,lease::text AS lease FROM app.claim_telegram_updates(20)`;
     for (const job of jobs) {
+      // A replacement bot must never inherit consent from the previous bot inbox.
+      if (String(job.bot_id) !== activeBotId) {
+        await sql`SELECT app.finish_telegram_update(${job.bot_id},${job.update_id},${job.lease}::text::timestamptz,${true})`;
+        continue;
+      }
       let success = false;
       try {
         const parsed = update.safeParse(

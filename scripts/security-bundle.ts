@@ -5,6 +5,7 @@ nextEnv.loadEnvConfig(process.cwd());
 const keys = [
   "SUPABASE_SERVICE_ROLE_KEY",
   "TELEGRAM_BOT_TOKEN",
+  "GEOAPIFY_API_KEY",
   "TELEGRAM_CLIENT_SECRET",
   "DATABASE_URL",
   "DATABASE_WORKER_URL",

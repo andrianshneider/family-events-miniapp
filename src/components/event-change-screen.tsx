@@ -55,6 +55,7 @@ export function EventChangeScreen({
     timezone: "Часовой пояс",
     venueName: "Место",
     address: "Адрес",
+    locationPoint: "Точка на карте",
   };
   function display(key: string, value: unknown) {
     if (!value) return "Не указано";

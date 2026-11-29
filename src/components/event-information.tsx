@@ -40,23 +40,24 @@ export function EventInformation({
           )}
         </>
       )}
-      {(part === "all" || part === "address") && event.address && (
-        <section className="event-text">
-          <h2>Адрес</h2>
-          <p>{event.address}</p>
-          {event.routeUrl && (
-            <a
-              className="secondary route-link"
-              href={event.routeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Построить маршрут: ${event.address}. Карта откроется в новой вкладке`}
-            >
-              Построить маршрут ↗
-            </a>
-          )}
-        </section>
-      )}
+      {(part === "all" || part === "address") &&
+        (event.address || event.routeUrl) && (
+          <section className="event-text">
+            <h2>Адрес</h2>
+            <p>{event.address || "Точка события на карте"}</p>
+            {event.routeUrl && (
+              <a
+                className="secondary route-link"
+                href={event.routeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Построить маршрут: ${event.address || "Точка события"}. Карта откроется в новой вкладке`}
+              >
+                Построить маршрут ↗
+              </a>
+            )}
+          </section>
+        )}
       {(part === "all" || part === "details") &&
         [
           ["Как найти", event.directions],

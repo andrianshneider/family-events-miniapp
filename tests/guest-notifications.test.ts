@@ -270,6 +270,30 @@ it("requires source proof and explicit RSVP merge, preserves gifts and canonical
         await q`SELECT count(*)::int AS n FROM app.notifications WHERE type='reminder_24h'`
       )[0].n,
     ).toBe(2);
+    const moved = await updateEvent(
+      org,
+      String(e.id),
+      {
+        expectedVersion: 3,
+        fields: {
+          ...fields,
+          startTime: "16:00",
+          latitude: 55.75,
+          longitude: 37.61,
+        },
+      },
+      randomUUID(),
+    );
+    expect(moved.body.changeId).not.toBeNull();
+    const [pointChange] =
+      await q`SELECT changes FROM app.event_changes WHERE id=${moved.body.changeId}`;
+    expect(pointChange.changes).toEqual({
+      locationPoint: { before: null, after: "55.750000, 37.610000" },
+    });
+    expect(
+      (await q`SELECT schedule_version FROM app.events WHERE id=${e.id}`)[0]
+        .schedule_version,
+    ).toBe(2);
     await q`UPDATE app.rsvps SET status='no',adults_count=0,children_count=0 WHERE event_id=${e.id}`;
     await pg.exec("SET ROLE fe_worker");
     const jobs =

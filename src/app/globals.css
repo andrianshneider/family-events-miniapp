@@ -1700,3 +1700,24 @@ summary:focus-visible {
 .home-install > .hint { margin:8px 0 16px; }
 .install-site-url { overflow-wrap:anywhere; user-select:all; }
 .install-dialog a.home-install-button { box-sizing:border-box; text-align:center; text-decoration:none; }
+
+/* Event location: autocomplete and map stay inside the existing form palette. */
+.location-autocomplete { position:relative; }
+.location-options { position:absolute; z-index:10; top:82px; left:0; right:0; margin:0; padding:4px; list-style:none; max-height:280px; overflow:auto; background:var(--color-surface,#fff); border:1px solid #e6dfe9; border-radius:12px; box-shadow:0 8px 24px #29243318; }
+.location-options [role="option"] { padding:12px; cursor:pointer; border-radius:8px; }
+.location-options [aria-selected="true"] { background:#f5efff; }
+.location-options strong, .location-options span { display:block; overflow-wrap:anywhere; }
+.location-options span { margin-top:4px; font-size:.875rem; color:#655b70; }
+.location-address-row { display:flex; align-items:stretch; gap:8px; }
+.location-address-row input { flex:1; min-width:0; }
+.location-view-button, .location-choose-button { display:inline-flex; align-items:center; justify-content:center; gap:6px; flex-shrink:0; }
+.location-dialog { width:min(720px,calc(100% - 24px)); max-height:calc(100dvh - 24px); overflow:auto; box-sizing:border-box; border:1px solid #e6dfe9; border-radius:20px; padding:20px; color:var(--color-text,#292433); }
+.location-dialog::backdrop { background:#29243366; }
+.location-dialog h2 { margin-top:0; }
+.location-map { height:clamp(220px,45dvh,420px); border-radius:12px; overflow:hidden; }
+.location-map button { width:auto !important; margin:0 !important; padding:0; }
+.location-map .maplibregl-ctrl-attrib { font-size:10px; }
+.location-map-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+.location-map-actions button { flex:1; min-width:140px; }
+.location-coordinates { overflow-wrap:anywhere; }
+@media(max-width:380px) { .location-address-row { flex-wrap:wrap; } .location-view-button { width:100%; } .location-dialog { padding:14px; } }

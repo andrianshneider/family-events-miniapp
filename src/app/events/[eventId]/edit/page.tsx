@@ -43,6 +43,8 @@ export default async function EditEvent({
           timezone: event.timezone,
           venueName: event.venueName ?? "",
           address: event.address ?? "",
+          latitude: event.latitude?.toString() ?? "",
+          longitude: event.longitude?.toString() ?? "",
           directions: event.directions ?? "",
           description: event.description ?? "",
           dressCode: event.dressCode ?? "",

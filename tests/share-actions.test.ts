@@ -97,8 +97,11 @@ it("confirms clipboard only after resolution and propagates failure for manual s
     }),
   ).rejects.toThrow("Denied");
 });
-it("omits routes without an address and encodes arbitrary address text within a fixed map URL", () => {
-  expect(mapsUrl(null, 55, 37)).toBeNull();
+it("links a selected point even without a postal address and encodes arbitrary address text within a fixed map URL", () => {
+  expect(new URL(mapsUrl(null, 55, 37)!).searchParams.get("query")).toBe(
+    "55,37",
+  );
+  expect(mapsUrl(null, null, null)).toBeNull();
   expect(mapsUrl(" ", null, null)).toBeNull();
   const url = new URL(
     mapsUrl("Москва & https://attacker.test/<script>", null, null)!,

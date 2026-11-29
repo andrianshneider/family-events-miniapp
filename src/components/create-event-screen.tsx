@@ -1,4 +1,5 @@
 "use client";
+import { EventLocationFields } from "./event-location-fields";
 import { ImageFileInput } from "./image-file-input";
 import { prepareCoverImage } from "@/lib/prepare-cover-image";
 import { capture, failure, telemetryHeaders } from "@/lib/analytics/client";
@@ -331,6 +332,13 @@ export function CreateEventScreen({
   }
   function leave() {
     if (busy.current || uploadBusy.current) return;
+    const locationDialog = document.querySelector<HTMLDialogElement>(
+      ".location-dialog[open]",
+    );
+    if (locationDialog) {
+      locationDialog.close();
+      return;
+    }
     if (dialog.current?.open) return;
     if (attempt) {
       setError(
@@ -446,6 +454,8 @@ export function CreateEventScreen({
         startTime: fields.startTime || null,
         endTime: fields.endTime || null,
         coverAssetId: fields.coverAssetId || null,
+        latitude: fields.latitude ? Number(fields.latitude) : null,
+        longitude: fields.longitude ? Number(fields.longitude) : null,
       };
       const parsed = eventInput.safeParse(payload);
       if (!parsed.success) {
@@ -498,11 +508,7 @@ export function CreateEventScreen({
             editing
               ? {
                   expectedVersion: editing.version,
-                  fields: {
-                    ...current.payload,
-                    latitude: editing.latitude,
-                    longitude: editing.longitude,
-                  },
+                  fields: current.payload,
                 }
               : current.payload,
           ),
@@ -777,91 +783,116 @@ export function CreateEventScreen({
               required={index < 2}
               title={group.title}
             >
-              {group.fields.map((field) => (
-                <div className="field" key={field.key}>
-                  <div className="label-row">
-                    <label htmlFor={field.key}>
-                      {field.label}
-                      {field.required ? " *" : ""}
-                    </label>
-                    <span className="hint" hidden={field.type === "time"}>
-                      {field.max
-                        ? `${fields[field.key].length} / ${field.max}`
-                        : field.required
-                          ? "Обязательно"
-                          : "Необязательно"}
-                    </span>
+              {index === 3 && (
+                <EventLocationFields
+                  fields={fields}
+                  disabled={locked || !ready}
+                  errors={fieldErrors}
+                  onChange={(patch) => {
+                    const next = { ...fieldsRef.current, ...patch };
+                    fieldsRef.current = next;
+                    setFields(next);
+                    setLocallySaved(persist(next, attempt));
+                    setFieldErrors((current) => ({
+                      ...current,
+                      venueName: [],
+                      address: [],
+                      latitude: [],
+                      longitude: [],
+                    }));
+                  }}
+                />
+              )}
+              {group.fields
+                .filter(
+                  (field) =>
+                    field.key !== "venueName" && field.key !== "address",
+                )
+                .map((field) => (
+                  <div className="field" key={field.key}>
+                    <div className="label-row">
+                      <label htmlFor={field.key}>
+                        {field.label}
+                        {field.required ? " *" : ""}
+                      </label>
+                      <span className="hint" hidden={field.type === "time"}>
+                        {field.max
+                          ? `${fields[field.key].length} / ${field.max}`
+                          : field.required
+                            ? "Обязательно"
+                            : "Необязательно"}
+                      </span>
+                    </div>
+                    {field.type === "select" ? (
+                      <select
+                        id={field.key}
+                        name={field.key}
+                        value={fields[field.key]}
+                        required={field.required}
+                        disabled={locked || !ready}
+                        aria-invalid={!!fieldErrors[field.key]?.length}
+                        aria-describedby={`${field.key}-hint ${field.key}-error`}
+                        onChange={(event) =>
+                          change(field.key, event.target.value)
+                        }
+                      >
+                        <option value="">Выберите тип</option>
+                        {Object.entries(eventTypes).map(([key, label]) => (
+                          <option value={key} key={key}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : field.type === "time" ? (
+                      <TimePicker
+                        id={field.key}
+                        label={field.label}
+                        value={fields[field.key]}
+                        onChange={(value) => change(field.key, value)}
+                        disabled={locked || !ready}
+                        invalid={!!fieldErrors[field.key]?.length}
+                        describedBy={`${field.key}-hint ${field.key}-error`}
+                      />
+                    ) : field.type === "textarea" ? (
+                      <textarea
+                        id={field.key}
+                        name={field.key}
+                        rows={3}
+                        value={fields[field.key]}
+                        maxLength={field.max}
+                        disabled={locked || !ready}
+                        aria-invalid={!!fieldErrors[field.key]?.length}
+                        aria-describedby={`${field.key}-hint ${field.key}-error`}
+                        onChange={(event) =>
+                          change(field.key, event.target.value)
+                        }
+                      />
+                    ) : (
+                      <input
+                        id={field.key}
+                        name={field.key}
+                        type={field.type ?? "text"}
+                        value={fields[field.key]}
+                        maxLength={field.max}
+                        required={field.required}
+                        disabled={locked || !ready}
+                        aria-invalid={!!fieldErrors[field.key]?.length}
+                        aria-describedby={`${field.key}-hint ${field.key}-error`}
+                        onChange={(event) =>
+                          change(field.key, event.target.value)
+                        }
+                      />
+                    )}
+                    <p id={`${field.key}-hint`} className="hint">
+                      {editing && field.key === "eventDate"
+                        ? "Можно редактировать и прошедшее событие"
+                        : field.hint}
+                    </p>
+                    <p id={`${field.key}-error`} className="error">
+                      {fieldErrors[field.key]?.[0]}
+                    </p>
                   </div>
-                  {field.type === "select" ? (
-                    <select
-                      id={field.key}
-                      name={field.key}
-                      value={fields[field.key]}
-                      required={field.required}
-                      disabled={locked || !ready}
-                      aria-invalid={!!fieldErrors[field.key]?.length}
-                      aria-describedby={`${field.key}-hint ${field.key}-error`}
-                      onChange={(event) =>
-                        change(field.key, event.target.value)
-                      }
-                    >
-                      <option value="">Выберите тип</option>
-                      {Object.entries(eventTypes).map(([key, label]) => (
-                        <option value={key} key={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : field.type === "time" ? (
-                    <TimePicker
-                      id={field.key}
-                      label={field.label}
-                      value={fields[field.key]}
-                      onChange={(value) => change(field.key, value)}
-                      disabled={locked || !ready}
-                      invalid={!!fieldErrors[field.key]?.length}
-                      describedBy={`${field.key}-hint ${field.key}-error`}
-                    />
-                  ) : field.type === "textarea" ? (
-                    <textarea
-                      id={field.key}
-                      name={field.key}
-                      rows={3}
-                      value={fields[field.key]}
-                      maxLength={field.max}
-                      disabled={locked || !ready}
-                      aria-invalid={!!fieldErrors[field.key]?.length}
-                      aria-describedby={`${field.key}-hint ${field.key}-error`}
-                      onChange={(event) =>
-                        change(field.key, event.target.value)
-                      }
-                    />
-                  ) : (
-                    <input
-                      id={field.key}
-                      name={field.key}
-                      type={field.type ?? "text"}
-                      value={fields[field.key]}
-                      maxLength={field.max}
-                      required={field.required}
-                      disabled={locked || !ready}
-                      aria-invalid={!!fieldErrors[field.key]?.length}
-                      aria-describedby={`${field.key}-hint ${field.key}-error`}
-                      onChange={(event) =>
-                        change(field.key, event.target.value)
-                      }
-                    />
-                  )}
-                  <p id={`${field.key}-hint`} className="hint">
-                    {editing && field.key === "eventDate"
-                      ? "Можно редактировать и прошедшее событие"
-                      : field.hint}
-                  </p>
-                  <p id={`${field.key}-error`} className="error">
-                    {fieldErrors[field.key]?.[0]}
-                  </p>
-                </div>
-              ))}
+                ))}
               {index === 2 && (
                 <p className="timezone">
                   Часовой пояс: {fields.timezone}. Время сохраняется в этом

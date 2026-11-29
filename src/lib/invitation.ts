@@ -36,14 +36,14 @@ export function mapsUrl(
   latitude: number | null,
   longitude: number | null,
 ) {
-  if (!address?.trim()) return null;
+  if (!address?.trim() && (latitude == null || longitude == null)) return null;
   const url = new URL("https://www.google.com/maps/search/");
   url.search = new URLSearchParams({
     api: "1",
     query:
       latitude != null && longitude != null
         ? `${latitude},${longitude}`
-        : address.trim(),
+        : address!.trim(),
   }).toString();
   return url.toString();
 }

@@ -84,6 +84,7 @@ export async function decideChange(
             timezone: "Часовой пояс",
             venueName: "Место",
             address: "Адрес",
+            locationPoint: "Точка на карте",
           };
           const text =
             `⚠️ Изменилась информация о мероприятии\n${event.title}\n` +

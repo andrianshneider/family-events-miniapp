@@ -9,6 +9,8 @@ export const emptyEventFields = {
   timezone: "UTC",
   venueName: "",
   address: "",
+  latitude: "",
+  longitude: "",
   directions: "",
   description: "",
   dressCode: "",
@@ -33,6 +35,24 @@ const snapshot = z
         timezone: z.string().max(100),
         venueName: z.string().max(200),
         address: z.string().max(500),
+        latitude: z
+          .string()
+          .max(24)
+          .refine(
+            (v) =>
+              v === "" ||
+              (Number.isFinite(Number(v)) && Math.abs(Number(v)) <= 90),
+          )
+          .default(""),
+        longitude: z
+          .string()
+          .max(24)
+          .refine(
+            (v) =>
+              v === "" ||
+              (Number.isFinite(Number(v)) && Math.abs(Number(v)) <= 180),
+          )
+          .default(""),
         directions: z.string().max(500),
         description: z.string().max(1000),
         dressCode: z.string().max(300),

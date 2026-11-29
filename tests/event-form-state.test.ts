@@ -67,3 +67,41 @@ it("preserves the exact request key and payload for an uncertain creation result
     ),
   ).toBeNull();
 });
+
+it("restores the selected point and accepts pre-map drafts without inventing coordinates", () => {
+  const selected = { ...fields, latitude: "55.750000", longitude: "37.610000" };
+  expect(
+    readEventForm(
+      JSON.stringify({
+        userId: user,
+        savedAt,
+        fields: selected,
+        attempt: null,
+      }),
+      user,
+      savedAt,
+    )?.fields,
+  ).toEqual(selected);
+  const old = { ...fields };
+  delete (old as Partial<typeof old>).latitude;
+  delete (old as Partial<typeof old>).longitude;
+  expect(
+    readEventForm(
+      JSON.stringify({ userId: user, savedAt, fields: old, attempt: null }),
+      user,
+      savedAt,
+    )?.fields.latitude,
+  ).toBe("");
+  expect(
+    readEventForm(
+      JSON.stringify({
+        userId: user,
+        savedAt,
+        fields: { ...selected, latitude: "999" },
+        attempt: null,
+      }),
+      user,
+      savedAt,
+    ),
+  ).toBeNull();
+});

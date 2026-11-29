@@ -92,9 +92,10 @@ it.each(["unknown", "missed"])(
   },
 );
 it.each(["added", "unsupported"])(
-  "Telegram %s hides installation",
+  "Telegram %s hides its shortcut action while preserving context for separate PWA instructions",
   (status) => {
     const t = setup({ tg: true, status });
+    expect(t.state().kind).toBe("telegram");
     expect(t.state().available).toBe(false);
     t.controller.install();
     expect(t.sdk.addToHomeScreen).not.toHaveBeenCalled();

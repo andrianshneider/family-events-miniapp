@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePwa } from "./pwa-provider";
+import { copyInvitation } from "@/lib/share-actions";
 import { pwaText } from "@/lib/pwa-copy";
 export function InstallHelp({ home = false }: { home?: boolean }) {
   const {
@@ -13,44 +14,90 @@ export function InstallHelp({ home = false }: { home?: boolean }) {
     closeInstructions,
   } = usePwa();
   const dialog = useRef<HTMLDialogElement>(null),
-    trigger = useRef<HTMLButtonElement>(null);
+    trigger = useRef<HTMLButtonElement | null>(null);
+  const [separate, setSeparate] = useState(false);
+  const [siteUrl, setSiteUrl] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
+  const telegram = kind === "telegram";
+  const separateAvailable = home && telegram;
+  const title = separate ? pwaText("separateTitle") : pwaText("title");
   useEffect(() => {
-    if (instructions && available) dialog.current?.showModal();
+    if (separate || (instructions && available)) dialog.current?.showModal();
     else dialog.current?.close();
-  }, [instructions, available]);
+  }, [instructions, available, separate]);
   useEffect(() => () => closeInstructions(), [closeInstructions]);
-  if (!available || (!home && kind === "telegram")) return null;
+  if ((!available && !separateAvailable) || (!home && telegram)) return null;
   return (
     <section
       className={home ? "home-install" : "install-help"}
       aria-label={pwaText("title")}
     >
-      <button
-        ref={trigger}
-        type="button"
-        className={`secondary${home ? " home-install-button" : ""}`}
-        onClick={install}
-        disabled={installing}
-        aria-busy={installing}
-      >
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="3" y="3" width="12" height="18" rx="2" />
-          <path d="M8 17h2m5-9h7m-3.5-3.5v7" />
-        </svg>
-        <span>
-          {installing ? pwaText("opening") : pwaText(home ? "add" : "install")}
-        </span>
-      </button>
+      {available && (
+        <>
+          <button
+            type="button"
+            className={`secondary${home ? " home-install-button" : ""}`}
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              install();
+            }}
+            disabled={installing}
+            aria-busy={installing}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="12" height="18" rx="2" />
+              <path d="M8 17h2m5-9h7m-3.5-3.5v7" />
+            </svg>
+            <span>
+              {installing
+                ? pwaText(telegram ? "telegramOpening" : "opening")
+                : pwaText(telegram ? "telegramAdd" : home ? "add" : "install")}
+            </span>
+          </button>
+          {telegram && <p className="hint">{pwaText("telegramHint")}</p>}
+        </>
+      )}
+      {separateAvailable && (
+        <>
+          <button
+            type="button"
+            className="secondary home-install-button"
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              setSiteUrl(new URL("/events", window.location.origin).href);
+              setCopyMessage("");
+              setSeparate(true);
+            }}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <path d="M12 7v10m-5-5h10" />
+            </svg>
+            <span>{pwaText("add")}</span>
+          </button>
+          <p className="hint">{pwaText("separateHint")}</p>
+        </>
+      )}
       {message && (
         <p role="status" className="hint">
           {message}
@@ -62,14 +109,62 @@ export function InstallHelp({ home = false }: { home?: boolean }) {
         className="install-dialog"
         aria-labelledby={home ? "home-install-title" : "login-install-title"}
         onClose={() => {
+          setSeparate(false);
           closeInstructions();
-          if (available) trigger.current?.focus();
+          if (trigger.current?.isConnected) trigger.current.focus();
         }}
       >
         <h2 id={home ? "home-install-title" : "login-install-title"}>
-          {pwaText("title")}
+          {title}
         </h2>
-        {instructions === "ios" ? (
+        {separate ? (
+          <>
+            <p>{pwaText("separateIntro")}</p>
+            <ol>
+              <li>{pwaText("separateIos")}</li>
+              <li>{pwaText("separateBrowser")}</li>
+            </ol>
+            <a
+              className="secondary home-install-button"
+              href={siteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => {
+                const api = (
+                  window as Window & {
+                    Telegram?: { WebApp?: { openLink?(url: string): void } };
+                  }
+                ).Telegram?.WebApp;
+                if (api?.openLink) {
+                  try {
+                    api.openLink(siteUrl);
+                    event.preventDefault();
+                  } catch {
+                    /* Keep the normal link as a fallback. */
+                  }
+                }
+              }}
+            >
+              {pwaText("openSite")}
+            </a>
+            <button
+              type="button"
+              className="secondary"
+              onClick={async () => {
+                try {
+                  await copyInvitation(siteUrl, navigator.clipboard);
+                  setCopyMessage(pwaText("copiedSite"));
+                } catch {
+                  setCopyMessage(pwaText("copySiteFailed"));
+                }
+              }}
+            >
+              {pwaText("copySite")}
+            </button>
+            <p className="install-site-url">{siteUrl}</p>
+            {copyMessage && <p role="status">{copyMessage}</p>}
+          </>
+        ) : instructions === "ios" ? (
           <ol>
             <li>{pwaText("iosShare")}</li>
             <li>{pwaText("iosHome")}</li>

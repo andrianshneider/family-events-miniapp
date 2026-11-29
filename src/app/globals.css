@@ -1696,3 +1696,7 @@ summary:focus-visible {
 .install-dialog li { margin:12px 0; line-height:1.6; }
 
 .home-install-button { border-color:var(--color-brand-foreground); }
+
+.home-install > .hint { margin:8px 0 16px; }
+.install-site-url { overflow-wrap:anywhere; user-select:all; }
+.install-dialog a.home-install-button { box-sizing:border-box; text-align:center; text-decoration:none; }

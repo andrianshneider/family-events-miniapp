@@ -155,6 +155,7 @@ export function homeInstall(
     }
     if (isTelegramLaunch(browser)) {
       prompt = null;
+      update({ kind: "telegram" });
       attachTelegram();
     } else {
       const ios = iosDevice(browser.navigator);

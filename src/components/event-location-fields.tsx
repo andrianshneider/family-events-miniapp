@@ -156,7 +156,11 @@ export function EventLocationFields({
           aria-invalid={!!errors.venueName?.length}
           aria-describedby="venue-hint venue-error"
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={() => {
+            setFocused(false);
+            flight.current?.abort();
+            setLoading(false);
+          }}
           onChange={(e) => {
             clearSearch();
             setSearch(e.target.value);

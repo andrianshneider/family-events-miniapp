@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePwa } from "./pwa-provider";
+import { iosDevice } from "@/lib/pwa";
 import { copyInvitation } from "@/lib/share-actions";
 import { pwaText } from "@/lib/pwa-copy";
 export function InstallHelp({ home = false }: { home?: boolean }) {
@@ -13,17 +14,22 @@ export function InstallHelp({ home = false }: { home?: boolean }) {
     install,
     closeInstructions,
   } = usePwa();
+  const heading = useRef<HTMLHeadingElement>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     trigger = useRef<HTMLButtonElement | null>(null);
   const [separate, setSeparate] = useState(false);
+  const [ios, setIos] = useState(false);
   const [siteUrl, setSiteUrl] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
   const telegram = kind === "telegram";
   const separateAvailable = home && telegram;
   const title = separate ? pwaText("separateTitle") : pwaText("title");
   useEffect(() => {
-    if (separate || (instructions && available)) dialog.current?.showModal();
-    else dialog.current?.close();
+    if (separate || (instructions && available)) {
+      dialog.current?.showModal();
+      heading.current?.focus({ preventScroll: true });
+      if (dialog.current) dialog.current.scrollTop = 0;
+    } else dialog.current?.close();
   }, [instructions, available, separate]);
   useEffect(() => () => closeInstructions(), [closeInstructions]);
   if ((!available && !separateAvailable) || (!home && telegram)) return null;
@@ -76,6 +82,7 @@ export function InstallHelp({ home = false }: { home?: boolean }) {
               trigger.current = event.currentTarget;
               setSiteUrl(new URL("/events", window.location.origin).href);
               setCopyMessage("");
+              setIos(iosDevice(navigator));
               setSeparate(true);
             }}
           >
@@ -114,16 +121,25 @@ export function InstallHelp({ home = false }: { home?: boolean }) {
           if (trigger.current?.isConnected) trigger.current.focus();
         }}
       >
-        <h2 id={home ? "home-install-title" : "login-install-title"}>
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          id={home ? "home-install-title" : "login-install-title"}
+        >
           {title}
         </h2>
         {separate ? (
           <>
             <p>{pwaText("separateIntro")}</p>
-            <ol>
-              <li>{pwaText("separateIos")}</li>
-              <li>{pwaText("separateBrowser")}</li>
-            </ol>
+            {ios ? (
+              <ol>
+                <li>{pwaText("iosShare")}</li>
+                <li>{pwaText("iosHome")}</li>
+                <li>{pwaText("iosFinish")}</li>
+              </ol>
+            ) : (
+              <p>{pwaText("separateBrowser")}</p>
+            )}
             <a
               className="secondary home-install-button"
               href={siteUrl}
@@ -177,7 +193,6 @@ export function InstallHelp({ home = false }: { home?: boolean }) {
         <button
           type="button"
           className="primary"
-          autoFocus
           onClick={() => dialog.current?.close()}
         >
           {pwaText("close")}
